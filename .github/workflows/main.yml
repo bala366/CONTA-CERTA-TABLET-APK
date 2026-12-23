@@ -1,0 +1,49 @@
+name: Conta Certa V061
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: windows-2025
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar e verificar
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -File -Filter 'CC61_Projeto*.zip' | Select-Object -First 1
+          if ($zip) {
+            Expand-Archive -LiteralPath $zip.FullName -DestinationPath pacote
+            Set-Location pacote
+          }
+          ./projeto/gerar.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Conta-Certa-V061-Windows
+          path: entrega/*.*
+          if-no-files-found: error
+          compression-level: 0
